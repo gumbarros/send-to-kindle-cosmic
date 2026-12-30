@@ -3,7 +3,9 @@ name: CI and Debian release
 on:
   push:
     branches: [main]
+    paths-ignore: ['docs/**', '**/*.md']
   pull_request:
+    paths-ignore: ['docs/**', '**/*.md']
   workflow_dispatch:
   release:
     types: [published]
@@ -11,14 +13,21 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'release' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: '0'
+
 jobs:
   build:
+    if: github.event_name != 'release'
     runs-on: ubuntu-26.04
     timeout-minutes: 90
     env:
-      CARGO_INCREMENTAL: 0
-      CARGO_PROFILE_DEV_DEBUG: 0
-      CARGO_PROFILE_RELEASE_STRIP: symbols
+      CARGO_PROFILE_DEV_DEBUG: '0'
     steps:
       - uses: actions/checkout@v7
         with:
@@ -31,26 +40,118 @@ jobs:
             libxkbcommon-dev libwayland-dev desktop-file-utils dpkg-dev
 
       - name: Set up Rust
-        run: |
-          rustup toolchain install stable --profile minimal --component rustfmt
-          rustup default stable
+        run: rustc --version && cargo --version
 
-      - name: Check package version
+      - name: CI compilation profile
+        run: |
+          mkdir -p "${CARGO_HOME:-$HOME/.cargo}"
+          cat >> "${CARGO_HOME:-$HOME/.cargo}/config.toml" <<'EOF'
+
+          [profile.dev.package."*"]
+          opt-level = 1
+          EOF
+
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: ci-dependencies-opt1
+          cache-on-failure: true
+          cache-bin: false
+
+      - name: Set up sccache
+        id: sccache
+        uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
+        with:
+          version: v0.16.0
+        continue-on-error: true
+
+      - name: Enable sccache
+        if: steps.sccache.outcome == 'success'
+        run: |
+          echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV"
+          echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV"
+
+      - name: Formatting
+        run: cargo fmt --all --check
+
+      - name: Clippy
+        run: cargo clippy --locked --workspace --all-targets --all-features --timings -- -D warnings
+
+      - name: Tests
+        run: cargo test --locked --workspace --all-features --timings
+
+      - name: Check Debian packaging
+        run: |
+          version=$(cargo metadata --locked --no-deps --format-version 1 |
+            jq -er '.packages[] | select(.name == "send-to-kindle-cosmic") | .version')
+          cargo build --locked --timings
+          scripts/build-deb.sh target/debug/send-to-kindle-cosmic "$version" dist
+          dpkg-deb --info dist/*.deb
+          dpkg-deb --contents dist/*.deb
+
+      - name: Compilation cache statistics
+        if: always() && steps.sccache.outcome == 'success'
+        run: sccache --show-stats
+        continue-on-error: true
+
+      - name: Disk usage
+        if: always()
+        run: |
+          df -h .
+          du -sh target "${CARGO_HOME:-$HOME/.cargo}/registry" "${CARGO_HOME:-$HOME/.cargo}/git" 2>/dev/null || true
+
+      - name: Upload Cargo timing reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cargo-timings
+          path: target/cargo-timings/*.html
+          if-no-files-found: ignore
+          retention-days: 7
+        continue-on-error: true
+
+  publish:
+    if: github.event_name == 'release'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 90
+    env:
+      CARGO_PROFILE_RELEASE_STRIP: symbols
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.release.tag_name }}
+          persist-credentials: false
+
+      - name: Verify release version
         id: version
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
           version=$(cargo metadata --locked --no-deps --format-version 1 |
             jq -er '.packages[] | select(.name == "send-to-kindle-cosmic") | .version')
-          if [[ -n "$RELEASE_TAG" && "$RELEASE_TAG" != "v$version" ]]; then
+          if [[ "$RELEASE_TAG" != "v$version" ]]; then
             echo "Release tag $RELEASE_TAG must match Cargo.toml (v$version)" >&2
             exit 1
           fi
           echo "value=$version" >> "$GITHUB_OUTPUT"
 
-      - run: cargo fmt --all --check
-      - run: cargo test --release --locked
-      - run: cargo build --release --locked
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake perl pkg-config \
+            libxkbcommon-dev libwayland-dev desktop-file-utils dpkg-dev
+
+      - name: Cache release build
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: release-ubuntu-26.04-x86_64
+          cache-on-failure: true
+          cache-bin: false
+
+      - name: Build
+        run: cargo build --release --locked
 
       - name: Build and inspect the Debian package
         env:
@@ -59,24 +160,6 @@ jobs:
           scripts/build-deb.sh target/release/send-to-kindle-cosmic "$VERSION" dist
           dpkg-deb --info dist/*.deb
           dpkg-deb --contents dist/*.deb
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: deb-ubuntu-26.04-amd64
-          path: dist/*.deb
-          if-no-files-found: error
-
-  publish:
-    if: github.event_name == 'release'
-    needs: build
-    runs-on: ubuntu-26.04
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v8
-        with:
-          name: deb-ubuntu-26.04-amd64
-          path: dist
 
       - name: Attach the package to the release
         env:

@@ -44,12 +44,7 @@ install -Dm644 "$repo/$app_id.desktop" "$root/usr/share/applications/$app_id.des
 install -Dm644 "$repo/assets/$app_id.svg" "$root/usr/share/icons/hicolor/scalable/apps/$app_id.svg"
 doc="$root/usr/share/doc/$package"
 mkdir -p "$doc"
-{
-    printf '%s\n\n' 'The delivery protocol adapter is based on stkclient 0.3.0.'
-    cat "$repo/LICENSE-stkclient.txt"
-    printf '\n%s\n\n' 'The circular frame of the app icon is based on CosmicZap.'
-    cat "$repo/LICENSE-cosmiczap.txt"
-} > "$doc/copyright"
+install -m644 "$repo/THIRD-PARTY-NOTICES.txt" "$doc/copyright"
 
 cat > "$root/DEBIAN/control" <<CONTROL
 Package: $package
