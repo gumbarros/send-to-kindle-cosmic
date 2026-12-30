@@ -41,7 +41,6 @@ GitHub Actions attaches the Debian package when you publish a release with a tag
 
 ## Credits
 
-- Delivery protocol based on Max Johnson’s [stkclient 0.3.0](https://github.com/maxdjohnson/stkclient/tree/2bce04306ea95a04b459386129e6e00ac024227e).
-- Icon palette and circular frame from [CosmicZap](https://github.com/gumbarros/CosmicZap).
+Delivery protocol based on Max Johnson’s [stkclient 0.3.0](https://github.com/maxdjohnson/stkclient/tree/2bce04306ea95a04b459386129e6e00ac024227e).
 
 [Third-party license notices](THIRD-PARTY-NOTICES.txt).
