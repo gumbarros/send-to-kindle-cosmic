@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Send to Kindle for COSMIC
+Exec=send-to-kindle-cosmic %U
+Icon=io.github.gumbarros.SendToKindle
+Categories=Utility;
+MimeType=application/epub+zip;application/pdf;text/plain;application/rtf;text/html;application/msword;application/vnd.openxmlformats-officedocument.wordprocessingml.document;image/png;image/jpeg;image/bmp;image/gif;x-scheme-handler/sendtokindle;
+Terminal=false

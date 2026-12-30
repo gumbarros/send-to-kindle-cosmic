@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 128 128" width="128" height="128">
+<defs>
+<linearGradient id="b" x1="0" y1="2" x2="0" y2="126" gradientUnits="userSpaceOnUse">
+<stop offset="0" stop-color="#238a98"/>
+<stop offset="1" stop-color="#175963"/>
+</linearGradient>
+<linearGradient id="f" x1="0" y1="8" x2="0" y2="120" gradientUnits="userSpaceOnUse">
+<stop offset="0" stop-color="#92d5dc"/>
+<stop offset="0.55" stop-color="#48b9c7"/>
+<stop offset="1" stop-color="#258d9a"/>
+</linearGradient>
+<linearGradient id="r" x1="0" y1="8" x2="0" y2="120" gradientUnits="userSpaceOnUse">
+<stop offset="0" stop-color="#e1f5f7"/>
+<stop offset="0.5" stop-color="#88ced7" stop-opacity="0.35"/>
+<stop offset="1" stop-color="#104e58" stop-opacity="0.9"/>
+</linearGradient>
+</defs>
+<circle cx="64" cy="64" r="62" fill="url(#b)"/>
+<circle cx="64" cy="64" r="54.4" fill="url(#f)"/>
+<circle cx="64" cy="64" r="55" fill="none" stroke="url(#r)" stroke-width="1.2"/>
+<defs>
+  <path id="book" d="M64 43c-9-7-21-9-33-6v53c12-3 24-1 33 6 9-7 21-9 33-6V37c-12-3-24-1-33 6v53"/>
+</defs>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <use xlink:href="#book" transform="translate(0 2)" stroke="#104e58" stroke-opacity=".32" stroke-width="8"/>
+  <use xlink:href="#book" stroke="#fff" stroke-width="7"/>
+  <path d="M42 53c4 0 8 1 12 3m-12 9c4 0 8 1 12 3m32-15c-4 0-8 1-12 3m12 9c-4 0-8 1-12 3" stroke="#fff" stroke-width="4"/>
+</g>
+</svg>
